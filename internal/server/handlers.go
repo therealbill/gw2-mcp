@@ -230,6 +230,22 @@ func (s *MCPServer) handleGetCharacters(ctx context.Context, _ *mcp.CallToolRequ
 	return jsonResult(characters)
 }
 
+// handleGetCharacterInventory handles character inventory requests
+func (s *MCPServer) handleGetCharacterInventory(ctx context.Context, _ *mcp.CallToolRequest, args GetCharacterInventoryArgs) (*mcp.CallToolResult, any, error) {
+	if args.Name == "" {
+		return errResult("name parameter is required")
+	}
+
+	s.logger.Debug("Character inventory request", "name", args.Name)
+
+	inventory, err := s.gw2API.GetCharacterInventory(ctx, args.Name)
+	if err != nil {
+		return errResult(fmt.Sprintf("Failed to get character inventory: %v", err))
+	}
+
+	return jsonResult(inventory)
+}
+
 // --- Account Unlocks, Progress, Dailies Handlers ---
 
 // handleGetAccountUnlocks handles account unlock requests

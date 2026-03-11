@@ -54,6 +54,10 @@ type GetCharactersArgs struct {
 	Name string `json:"name,omitempty" jsonschema:"Character name to get details for (optional; omit to list all characters)"`
 }
 
+type GetCharacterInventoryArgs struct {
+	Name string `json:"name" jsonschema:"Character name to get inventory for (required)"`
+}
+
 type GetAccountUnlocksArgs struct {
 	Type string `json:"type" jsonschema:"Unlock type: skins, dyes, minis, titles, recipes, finishers, outfits, gliders, mailcarriers, novelties, emotes, mounts/skins, mounts/types, skiffs, jadebots"`
 }
@@ -253,6 +257,11 @@ func (s *MCPServer) registerTools() {
 		Name:        "get_characters",
 		Description: "Get list of character names, or detailed info for a specific character including crafting disciplines, equipment, skills, specializations, and build tabs. Requires GW2_API_KEY.",
 	}, s.handleGetCharacters)
+
+	mcp.AddTool(s.mcp, &mcp.Tool{
+		Name:        "get_character_inventory",
+		Description: "Get a character's bag inventory with item names. Returns all bags and their contents including item details. Requires GW2_API_KEY with characters and inventories scopes.",
+	}, s.handleGetCharacterInventory)
 
 	// --- Account Unlocks ---
 
