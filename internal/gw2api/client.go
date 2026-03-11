@@ -1431,6 +1431,121 @@ func (c *Client) GetCharacter(ctx context.Context, name string) (*CharacterInfo,
 	return &info, nil
 }
 
+// CharacterBagSlot represents an item in a character's bag
+type CharacterBagSlot struct {
+	ID        int             `json:"id"`
+	Count     int             `json:"count"`
+	Charges   int             `json:"charges,omitempty"`
+	Skin      int             `json:"skin,omitempty"`
+	Binding   string          `json:"binding,omitempty"`
+	BoundTo   string          `json:"bound_to,omitempty"`
+	Upgrades  []int           `json:"upgrades,omitempty"`
+	Infusions []int           `json:"infusions,omitempty"`
+	Stats     json.RawMessage `json:"stats,omitempty"`
+	ItemName  string          `json:"item_name,omitempty"`
+}
+
+// CharacterBag represents a bag in a character's inventory
+type CharacterBag struct {
+	ID        int                 `json:"id"`
+	Size      int                 `json:"size"`
+	Inventory []*CharacterBagSlot `json:"inventory"`
+	BagName   string              `json:"bag_name,omitempty"`
+}
+
+// CharacterInventory represents a character's full bag inventory
+type CharacterInventory struct {
+	CharacterName string          `json:"character_name"`
+	Bags          []*CharacterBag `json:"bags"`
+	TotalSlots    int             `json:"total_slots"`
+	UsedSlots     int             `json:"used_slots"`
+	UpdatedAt     time.Time       `json:"updated_at"`
+}
+
+// GetCharacterInventory retrieves a character's bag inventory
+func (c *Client) GetCharacterInventory(ctx context.Context, name string) (*CharacterInventory, error) {
+	if err := c.requireAPIKey(); err != nil {
+		return nil, err
+	}
+
+	cacheKey := c.cache.GetCharacterInventoryKey(c.apiKeyHash(), name)
+	var info CharacterInventory
+	if c.cache.GetJSON(cacheKey, &info) {
+		return &info, nil
+	}
+
+	// The API returns { "bags": [...] }
+	var response struct {
+		Bags []*CharacterBag `json:"bags"`
+	}
+	if err := c.fetchAuthenticated(ctx, "/characters/"+name+"/inventory", &response); err != nil {
+		return nil, fmt.Errorf("failed to fetch character inventory for %q: %w", name, err)
+	}
+
+	// Collect all item IDs for name enrichment (bag items + slot items)
+	var itemIDs []int
+	for _, bag := range response.Bags {
+		if bag != nil {
+			itemIDs = append(itemIDs, bag.ID)
+			for _, slot := range bag.Inventory {
+				if slot != nil {
+					itemIDs = append(itemIDs, slot.ID)
+				}
+			}
+		}
+	}
+
+	// Enrich with item names
+	if len(itemIDs) > 0 {
+		items, err := c.GetItems(ctx, itemIDs)
+		if err != nil {
+			c.logger.Warn("Failed to get item metadata for character inventory", "name", name, "error", err)
+		} else {
+			for _, bag := range response.Bags {
+				if bag != nil {
+					if item, ok := items[bag.ID]; ok {
+						bag.BagName = item.Name
+					}
+					for _, slot := range bag.Inventory {
+						if slot != nil {
+							if item, ok := items[slot.ID]; ok {
+								slot.ItemName = item.Name
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
+	// Compute slot counts
+	totalSlots := 0
+	usedSlots := 0
+	for _, bag := range response.Bags {
+		if bag != nil {
+			totalSlots += bag.Size
+			for _, slot := range bag.Inventory {
+				if slot != nil {
+					usedSlots++
+				}
+			}
+		}
+	}
+
+	info = CharacterInventory{
+		CharacterName: name,
+		Bags:          response.Bags,
+		TotalSlots:    totalSlots,
+		UsedSlots:     usedSlots,
+		UpdatedAt:     time.Now(),
+	}
+
+	if err := c.cache.SetJSON(cacheKey, info, cache.AccountDataTTL); err != nil {
+		c.logger.Warn("Failed to cache character inventory", "name", name, "error", err)
+	}
+	return &info, nil
+}
+
 // --- Phase 3: Account Unlocks ---
 
 var validUnlockTypes = map[string]bool{
