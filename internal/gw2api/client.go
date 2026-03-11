@@ -1441,6 +1441,7 @@ type CharacterBagSlot struct {
 	BoundTo   string          `json:"bound_to,omitempty"`
 	Upgrades  []int           `json:"upgrades,omitempty"`
 	Infusions []int           `json:"infusions,omitempty"`
+	Dyes      []int           `json:"dyes,omitempty"`
 	Stats     json.RawMessage `json:"stats,omitempty"`
 	ItemName  string          `json:"item_name,omitempty"`
 }
