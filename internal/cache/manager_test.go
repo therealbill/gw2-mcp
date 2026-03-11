@@ -247,6 +247,13 @@ func TestManager_CacheKeys(t *testing.T) {
 		t.Errorf("Expected %s, got %s", expected, key)
 	}
 
+	// Test character inventory key
+	key = m.GetCharacterInventoryKey("abcd1234", "My Character")
+	expected = "character:inventory:abcd1234:My Character"
+	if key != expected {
+		t.Errorf("Expected %s, got %s", expected, key)
+	}
+
 	// Test unlocks key
 	key = m.GetUnlocksKey("abcd1234", "skins")
 	expected = "unlocks:abcd1234:skins"

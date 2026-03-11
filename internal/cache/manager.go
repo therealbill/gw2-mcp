@@ -46,7 +46,8 @@ const (
 	MaterialsKey       Key = "materials:%s"          // %s = hashed API key
 	SharedInventoryKey Key = "inventory:%s"          // %s = hashed API key
 	CharactersKey      Key = "characters:%s"         // %s = hashed API key
-	CharacterKey       Key = "character:%s:%s"       // %s = hashed API key, %s = name
+	CharacterKey          Key = "character:%s:%s"           // %s = hashed API key, %s = name
+	CharacterInventoryKey Key = "character:inventory:%s:%s" // %s = hashed API key, %s = name
 	UnlocksKey         Key = "unlocks:%s:%s"         // %s = hashed API key, %s = type
 	ProgressKey        Key = "progress:%s:%s"        // %s = hashed API key, %s = type
 	DailiesKey         Key = "dailies:%s:%s"         // %s = hashed API key, %s = type
@@ -277,6 +278,11 @@ func (m *Manager) GetCharactersKey(apiKeyHash string) string {
 // GetCharacterKey returns the cache key for a specific character
 func (m *Manager) GetCharacterKey(apiKeyHash string, name string) string {
 	return fmt.Sprintf(string(CharacterKey), apiKeyHash, name)
+}
+
+// GetCharacterInventoryKey returns the cache key for a character's inventory
+func (m *Manager) GetCharacterInventoryKey(apiKeyHash string, name string) string {
+	return fmt.Sprintf(string(CharacterInventoryKey), apiKeyHash, name)
 }
 
 // GetUnlocksKey returns the cache key for account unlocks
